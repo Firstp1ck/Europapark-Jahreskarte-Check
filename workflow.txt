@@ -1,0 +1,101 @@
+================================================================================
+  ResortPass Gold — Availability check workflow
+================================================================================
+
+    +------------------+
+    | START             |
+    | Load config       |
+    | Load state file   |
+    +--------+----------+
+             |
+             v
+    +------------------+
+    | notify_on_start?  |
+    +--------+----------+
+             | yes
+             v
+    +------------------+     no
+    | Send Telegram     +-------------------+
+    | "Checker started" |                    |
+    +--------+----------+                    |
+             |                                |
+             v                                v
+    +========================================================================+
+    |                         MAIN LOOP                                       |
+    +========================================================================+
+             |
+             v
+    +------------------+
+    | check_with_retries|
+    | (up to 4 attempts)|
+    +--------+----------+
+             |
+             v
+    +------------------+
+    | GET product URL   |
+    | (resortpass-gold) |
+    +--------+----------+
+             |
+             v
+    +------------------+
+    | Page contains     | no
+    | "resortpass-gold"?+----------> TransientError
+    +--------+----------+           (no state update,
+             | yes                    exponential backoff,
+             v                         retry)
+    +------------------+
+    | Page contains     |
+    | unavailable phrase|
+    | ("Leider ist...", |
+    |  "Derzeit nicht   |
+    |   verfügbar")?   |
+    +--------+----------+
+             |
+       +-----+-----+
+       |           |
+      yes         no
+       |           |
+       v           v
+  +--------+  +--------+
+  |UNAVAIL- |  |AVAIL-  |
+  |ABLE     |  |ABLE    |
+  +----+----+  +----+---+
+       |            |
+       v            v
+  Save state   +------------------+
+  last_avail   | last_available   |
+  = false     | == Some(false)?  |
+       |      +--------+---------+
+       |               | yes          no
+       |               v              v
+       |      Send Telegram    Log "no notification
+       |      "ResortPass Gold  (first run or
+       |      is available"     already known)"
+       |               |
+       |               v
+       |      Save state last_available = true
+       |               |
+       v               v
+  Log "ResortPass     Log "notification sent"
+  Gold: unavailable"  or "no notification..."
+       |               |
+       +-------+-------+
+               |
+               v
+    +------------------+
+    | Sleep             |
+    | check_interval_   |
+    | secs (or backoff  |
+    | on error / 429)  |
+    +--------+----------+
+             |
+             v
+         (loop)
+
+--------------------------------------------------------------------------------
+  Notification rule: Telegram is sent only when we see a transition
+  unavailable -> available (i.e. last_available was false, now check says true).
+  First run: we never notify "available" until we have seen "unavailable" once.
+--------------------------------------------------------------------------------
+
+  HTTP 429 (rate limit): sleep 15 min, then retry (no state update).

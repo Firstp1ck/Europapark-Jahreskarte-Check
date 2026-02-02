@@ -1,0 +1,31 @@
+[package]
+name = "europapark-jahreskarte-check"
+version = "0.1.0"
+edition = "2024"
+description = "Checks Europa-Park ResortPass Gold availability and notifies via Telegram"
+authors = []
+license = "MIT OR Apache-2.0"
+repository = ""
+
+[dependencies]
+reqwest = { version = "0.13.1", default-features = false, features = ["json", "rustls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "signal", "fs", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "6.0.0"
+log = "0.4"
+env_logger = "0.11"
+toml = "0.9.8"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+cognitive_complexity = "warn"
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+unwrap_used = "deny"

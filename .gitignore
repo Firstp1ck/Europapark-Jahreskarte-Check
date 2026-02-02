@@ -1,0 +1,7 @@
+# Local config with secrets (use config.toml.example as template)
+config.toml
+
+# Rust
+/target/
+
+europapark-checker.service

@@ -1,0 +1,20 @@
+[Unit]
+Description=Europapark ResortPass Gold availability checker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/europapark-jahreskarte-check
+ExecStart=/home/pi/europapark-jahreskarte-check/europapark-jahreskarte-check
+Restart=on-failure
+RestartSec=60
+Environment=RUST_LOG=info
+# Optional: pass config via environment
+# Environment=TELEGRAM_BOT_TOKEN=your_token
+# Environment=TELEGRAM_CHAT_ID=your_chat_id
+# Environment=CHECK_INTERVAL_SECS=600
+
+[Install]
+WantedBy=multi-user.target
