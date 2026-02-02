@@ -5,3 +5,5 @@ config.toml
 /target/
 
 europapark-checker.service
+
+!/.cargo/config.toml
